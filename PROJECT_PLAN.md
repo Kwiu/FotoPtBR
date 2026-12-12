@@ -333,3 +333,4 @@ Pt/
 | **#3** | 2026-12-13 | Step 0 -> Step 1 | 用户确认开始开发，并新增需求：① 单词与句子全部支持翻译及 `pt-BR` 发音；② 新增「单词卡片」功能（点击卡片一下查看意思、翻译与解析）；③ AI 接入使用 **DeepSeek**；④ GitHub 仓库设为 **Public**。同步更新 `PROJECT_PLAN.md`。 | 需求已更新锁定 | 进入 Step 1 构建 |
 | **#4** | 2026-12-13 | Step 1 ~ Step 4 | 完成工程骨架（`project.yml`、`Info.plist`、1024x1024 `AppIcon.png`、`prebuild_check.py`）、全部 Swift 数据模型/本地存储与 Keychain 服务、DeepSeek 多模态+Vision 辅助解析服务、`pt-BR` 双速朗读引擎、全部 SwiftUI 四大模块页面（含点按翻面单词卡片与 6 张精选巴葡入门卡）以及单元测试。 | 21 个 Swift 文件创建完毕 | 进入 CI 配置与全量预检 |
 | **#5** | 2026-12-13 | Step 5 | 编写 `.github/workflows/ios-build.yml`，并执行第一次全量强制预检 `python3 scripts/prebuild_check.py`。 | **预检通过：10 项通过 / 0 警告 / 0 错误** | 初始化 Git 提交，进入 Step 6 GitHub 登录与云端编译 |
+| **#6** | 2026-12-13 | Step 6 | 安装 GitHub CLI (`gh v2.107.0`) 并发起 GitHub 设备授权登录（含 `repo,workflow` 权限），准备创建 **Public** 仓库并触发 Xcode 云端编译。 | 等待浏览器设备码授权 | 授权完成后立即建库推送并监测 Actions 编译 |
