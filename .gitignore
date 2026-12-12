@@ -1,0 +1,17 @@
+# macOS / Xcode
+.DS_Store
+*.xcuserstate
+*.xcuserdatad/
+xcuserdata/
+DerivedData/
+build/
+*.xcodeproj/
+*.xcworkspace/
+*.ipa
+*.dSYM
+*.zip
+
+# Secrets / Local Env
+.env
+*.p12
+*.mobileprovision
