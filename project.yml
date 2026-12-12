@@ -52,8 +52,6 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kw.fotoptbr.tests
         GENERATE_INFOPLIST_FILE: "YES"
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/FotoPtBR.app/$(BUNDLE_EXECUTABLE_PATH)"
-        BUNDLE_LOADER: "$(TEST_HOST)"
 
 schemes:
   FotoPtBR:

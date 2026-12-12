@@ -334,3 +334,4 @@ Pt/
 | **#4** | 2026-12-13 | Step 1 ~ Step 4 | 完成工程骨架（`project.yml`、`Info.plist`、1024x1024 `AppIcon.png`、`prebuild_check.py`）、全部 Swift 数据模型/本地存储与 Keychain 服务、DeepSeek 多模态+Vision 辅助解析服务、`pt-BR` 双速朗读引擎、全部 SwiftUI 四大模块页面（含点按翻面单词卡片与 6 张精选巴葡入门卡）以及单元测试。 | 21 个 Swift 文件创建完毕 | 进入 CI 配置与全量预检 |
 | **#5** | 2026-12-13 | Step 5 | 编写 `.github/workflows/ios-build.yml`，并执行第一次全量强制预检 `python3 scripts/prebuild_check.py`。 | **预检通过：10 项通过 / 0 警告 / 0 错误** | 初始化 Git 提交，进入 Step 6 GitHub 登录与云端编译 |
 | **#6** | 2026-12-13 | Step 6 | 安装 GitHub CLI (`gh v2.107.0`) 并发起 GitHub 设备授权登录（含 `repo,workflow` 权限），准备创建 **Public** 仓库并触发 Xcode 云端编译。 | 等待浏览器设备码授权 | 授权完成后立即建库推送并监测 Actions 编译 |
+| **#7** | 2026-12-13 | Step 6 前复核 | 在推送前复核 Xcode 16 / Swift 5.9 细节：移除 `project.yml` 中冗余的测试 `TEST_HOST`/`BUNDLE_LOADER` 手动变量（由 XcodeGen 自动注入）、为 `FotoPtBRApp` 添加 `@MainActor`、优化 `FlowLayout.sizeThatFits` 无限宽度边界并重跑预检。 | **预检通过：10 项通过 / 0 警告 / 0 错误** | 已提交，获取 GitHub 授权码 |

@@ -1,6 +1,7 @@
 import SwiftData
 import SwiftUI
 
+@MainActor
 @main
 struct FotoPtBRApp: App {
     @StateObject private var speechService = SpeechService()

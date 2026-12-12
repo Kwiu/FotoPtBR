@@ -9,10 +9,12 @@ struct FlowLayout: Layout {
         var currentX: CGFloat = 0
         var currentY: CGFloat = 0
         var lineHeight: CGFloat = 0
+        var maxLineWidth: CGFloat = 0
 
         for subview in subviews {
             let size = subview.sizeThatFits(.unspecified)
             if currentX + size.width > maxWidth, currentX > 0 {
+                maxLineWidth = max(maxLineWidth, max(0, currentX - spacing))
                 currentX = 0
                 currentY += lineHeight + spacing
                 lineHeight = 0
@@ -20,8 +22,15 @@ struct FlowLayout: Layout {
             currentX += size.width + spacing
             lineHeight = max(lineHeight, size.height)
         }
+        maxLineWidth = max(maxLineWidth, max(0, currentX - spacing))
+        let finalWidth: CGFloat
+        if let proposedWidth = proposal.width, proposedWidth.isFinite {
+            finalWidth = proposedWidth
+        } else {
+            finalWidth = maxLineWidth
+        }
 
-        return CGSize(width: proposal.width ?? currentX, height: currentY + lineHeight)
+        return CGSize(width: finalWidth, height: currentY + lineHeight)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
