@@ -71,7 +71,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             AD_HOC_CODE_SIGNING_ALLOWED=YES
 
-      - name: Package Unsigned IPA & Xcode Project Archive
+      - name: Verify Full-Screen UILaunchScreen in Compiled Bundle & Package IPA
         run: |
           mkdir -p build/artifacts Payload
           APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/FotoPtBR.app"
@@ -79,16 +79,18 @@ jobs:
             echo "Built FotoPtBR.app not found at $APP_PATH"
             exit 1
           fi
+          /usr/libexec/PlistBuddy -c "Print :UILaunchScreen" "$APP_PATH/Info.plist"
+          echo "Verified UILaunchScreen present in compiled Info.plist"
           cp -R "$APP_PATH" Payload/FotoPtBR.app
-          zip -qry build/artifacts/FotoPtBR-v1-unsigned.ipa Payload
+          zip -qry build/artifacts/FotoPtBR-v1.1-unsigned.ipa Payload
           rm -rf Payload
           zip -qry build/artifacts/FotoPtBR-XcodeProject.zip FotoPtBR.xcodeproj FotoPtBR FotoPtBRTests project.yml PROJECT_PLAN.md scripts
 
       - name: Upload Unsigned IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FotoPtBR-v1-unsigned-ipa
-          path: build/artifacts/FotoPtBR-v1-unsigned.ipa
+          name: FotoPtBR-v1.1-unsigned-ipa
+          path: build/artifacts/FotoPtBR-v1.1-unsigned.ipa
 
       - name: Upload Xcode Project Artifact
         uses: actions/upload-artifact@v4

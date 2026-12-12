@@ -11,7 +11,7 @@
 | **中文名称** | 拍学巴葡 |
 | **英文工程名** | `FotoPtBR` |
 | **Bundle ID** | `com.kw.fotoptbr` |
-| **当前版本** | `v1.0`（MVP 首个可用版本） |
+| **当前版本** | `v1.1`（基于用户真机测试反馈完成 Apple Gallery 极简美学重构与 16 Pro Max 全屏适配） |
 | **目标平台** | Apple iPhone（**iOS 17.0+** 原生应用） |
 | **核心用户** | 正在学习**巴西葡萄牙语 (`pt-BR`)** 的中文母语用户 |
 | **核心价值** | 通过拍照或上传日常照片（商品包装、菜单、路牌、日常物品等），实现**「拍照识物学巴葡词」**与**「拍照识字逐词翻译精解」**；**所有单词与句子均支持翻译、解析及巴葡 (`pt-BR`) 双速发音**；并将生词和句子收藏至本地笔记本与**点按翻面单词卡片**中反复背诵复习。 |
@@ -178,7 +178,8 @@ Pt/
 │   │   └── ImageStorageService.swift# 图片压缩与笔记缩略图本地存取服务
 │   ├── Views/
 │   │   ├── Components/
-│   │   │   └── FlowLayout.swift     # 逐词流式布局与通用 pt-BR 发音按钮组件
+│   │   │   ├── AppleDesignSystem.swift  # Apple Gallery 设计规范 Token 与基础组件（DESIGN.md）
+│   │   │   └── FlowLayout.swift         # 逐词流式布局与通用 pt-BR 发音按钮组件
 │   │   ├── Scan/
 │   │   │   ├── ScanHomeView.swift       # 上传/拍照主界面与模式选择
 │   │   │   ├── CameraPicker.swift       # iOS 原生相机桥接组件
@@ -307,6 +308,27 @@ Pt/
 
 ---
 
+### 4. v1.1 界面审美与全屏适配规范（严格遵循 `DESIGN.md`）
+
+1. **色彩体系（严禁绿色/橙色/黄色及装饰性渐变）**：
+   - 全局昼间画廊底色：`#FFFFFF` (`canvas`) 与 `#F5F5F7` (`canvas-parchment`)，次级胶囊 `#FAFAFC` (`surface-pearl`)，深色对比块 `#272729` (`surface-tile-1`)；
+   - 文字层级：主墨黑 `#1D1D1F` (`ink`)、次级 `#333333` (`ink-muted-80`)、辅助说明 `#7A7A7A` (`ink-muted-48`)；
+   - 分隔线与细边框：`#F0F0F0` (`divider-soft`)、1px 细线 `#E0E0E0` (`hairline`)；
+   - **唯一交互主色**：Action Blue **`#0066CC`**（聚焦态 `#0071E3`），全应用禁止引入第二强调色或任何渐变背景。
+2. **排版与字重层级（SF Pro Tight）**：
+   - 严格限定字重为 **`300` (`.light`) / `400` (`.regular`) / `600` (`.semibold`)**，禁用 `500` (`.medium`)；
+   - 标题采用紧凑负字距（`-0.374pt` ~ `-0.12pt`），正文锁定 `17pt` (`lineSpacing(6)`)。
+3. **形状、阴影与去提示词极简原则**：
+   - 主/次按钮及选项胶囊统一采用全圆角 `Capsule()`，功能卡片采用 `18pt` 圆角 + `1pt` `#E0E0E0` 细边框（`24pt` 内边距）；
+   - **卡片与按钮零阴影**，全系统仅允许**唯一一种阴影**（`rgba(0,0,0,0.22)`, radius `15`, offset `(1.5, 2.5)`）专门用于衬托用户拍摄/上传的照片主体；
+   - **彻底删除冗余引导语、教程文案、字段前缀提示词与虚线框**，让界面内容自身说话。
+4. **极简线条 App 图标（1024×1024）**：
+   - 纯净 `#F5F5F7` 底色，由抗锯齿矢量细线取景框角标（`#1D1D1F`）、中心极细圆环（`#1D1D1F`）与一枚极简 Action Blue（`#0066CC`）焦点圆点构成。
+5. **iPhone 16 Pro Max 全屏适配根因修复**：
+   - 修复 `project.yml` 中 `targets.FotoPtBR.info.properties` 遗漏 `UILaunchScreen: {}` 导致 `xcodegen` 覆盖后丢失全屏声明的问题，同时将版本号升至 `1.1.0` (`CURRENT_PROJECT_VERSION: "2"`) 并在 CI 中加入 `PlistBuddy` 编译后强制断言校验。
+
+---
+
 ## 五、全流程开发与交付步骤
 
 | 阶段 | 步骤名称 | 核心交付物与行动内容 | 完成标准 / 验证方式 | 当前状态 |
@@ -318,7 +340,7 @@ Pt/
 | **Step 4** | SwiftUI 界面与单元测试 | 编写 `FotoPtBRApp`、`MainTabView`、`Scan`、`FlashcardStudyView`（点按翻卡）、`Notebook`、`SettingsView` 及 `AnalysisDecodingTests.swift` | 全量代码文件与视图引用关系自洽无缺失 | **已完成** |
 | **Step 5** | CI 配置与首次全量预检 | 编写 `.github/workflows/ios-build.yml`，执行 `python3 scripts/prebuild_check.py` 修复所有潜在隐患并提交 Git | 预检脚本全部绿灯通过（0 Error） | **已完成** |
 | **Step 6** | GitHub 登录与云端编译 | 安装并登录 `gh`，创建 **Public** 仓库并推送代码，触发 GitHub Actions 云端 Xcode 编译与测试 | 云端 `xcodebuild test` 与 `xcodebuild build` 全部成功并产出 `.ipa` / `.zip` | **已完成** |
-| **Step 7** | 交付审查与问题迭代 | 请用户检查编译结果与界面功能；针对用户提出的任何问题按「改文档 -> 预检 -> 云端编译 -> 再检查」闭环修复 | 用户确认 v1 功能全部达标 | **待用户检查** |
+| **Step 7** | 交付审查与问题迭代 | 请用户检查编译结果与界面功能；针对用户提出的任何问题按「改文档 -> 预检 -> 云端编译 -> 再检查」闭环修复 | 用户确认 v1 功能全部达标 | **迭代中（v1.1 适配与美学升级）** |
 
 ---
 
@@ -336,3 +358,5 @@ Pt/
 | **#6** | 2026-12-13 | Step 6 | 安装 GitHub CLI (`gh v2.107.0`) 并发起 GitHub 设备授权登录（含 `repo,workflow` 权限），准备创建 **Public** 仓库并触发 Xcode 云端编译。 | 等待浏览器设备码授权 | 授权完成后立即建库推送并监测 Actions 编译 |
 | **#7** | 2026-12-13 | Step 6 前复核 | 在推送前复核 Xcode 16 / Swift 5.9 细节：移除 `project.yml` 中冗余的测试 `TEST_HOST`/`BUNDLE_LOADER` 手动变量（由 XcodeGen 自动注入）、为 `FotoPtBRApp` 添加 `@MainActor`、优化 `FlowLayout.sizeThatFits` 无限宽度边界并重跑预检。 | **预检通过：10 项通过 / 0 警告 / 0 错误** | 已提交，获取 GitHub 授权码 |
 | **#8** | 2026-12-13 | Step 6 | 完成 GitHub 授权（账号 `Kwiu`），创建 Public 仓库 `https://github.com/Kwiu/FotoPtBR` 并推送代码，触发 Actions Run `#49022106399`（`macos-15-arm64` / `Xcode 16.4`）。 | **云端编译与测试全部成功**（`TEST SUCCEEDED` 4/4 tests, 0 failures；`BUILD SUCCEEDED`；耗时 4m3s） | 已生成 `FotoPtBR-v1-unsigned-ipa` (462,656 bytes) 与 `FotoPtBR-XcodeProject` (74,146 bytes)，交付用户检查 |
+| **#9** | 2026-12-13 | Step 7 (v1.1) | 收到用户真机（iPhone 16 Pro Max）测试反馈：① 设计极简线条 App 图标；② 去除绿色等杂色；③ 修复 16 Pro Max 上下黑边未全屏问题（定位根因：`project.yml` 覆盖 `Info.plist` 时遗漏 `UILaunchScreen`）；④ 删除冗余提示词使界面更简约；⑤ 严格按 `DESIGN.md`（Apple Gallery `#0066CC` + `#F5F5F7` + `#FFFFFF` + `#1D1D1F`）重构全套界面并升级预检与 CI 校验。 | 规范已更新 | 完成 v1.1 重构与图标重绘 |
+| **#10** | 2026-12-13 | Step 7 (v1.1) | 完成 `AppleDesignSystem.swift`、极简矢量线条 `AppIcon.png`（1024×1024）、全套 `DESIGN.md` 视图重构、`project.yml` `UILaunchScreen` 修复，并运行升级版强制预检 `python3 scripts/prebuild_check.py`。 | **预检通过：13 项通过 / 0 警告 / 0 错误**（含 `DESIGN.md` 合规扫描） | 提交并推送 GitHub 触发 Xcode 16.4 云端编译 |

@@ -13,14 +13,14 @@ enum NotebookFilter: String, CaseIterable, Identifiable {
         case .all:
             return "全部"
         case .word:
-            return "单词·物品"
+            return "单词"
         case .sentence:
             return "句子"
         }
     }
 }
 
-/// 笔记本列表页：支持按词/句筛选、中葡双语检索、快捷发音与点击查看详情
+/// 笔记本列表页（DESIGN.md：纯白顶栏 + 胶囊搜索框 + #F5F5F7 卡片画廊）
 struct NotebookListView: View {
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var speechService: SpeechService
@@ -58,145 +58,184 @@ struct NotebookListView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Picker("笔记分类", selection: $filter) {
-                    ForEach(NotebookFilter.allCases) { tab in
-                        Text(tab.titleZh).tag(tab)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-                .padding(.vertical, 8)
+                headerBand
 
                 if filteredNotes.isEmpty {
                     emptyView
                 } else {
-                    List {
-                        ForEach(filteredNotes) { note in
-                            NavigationLink {
-                                NoteDetailView(note: note)
-                            } label: {
-                                noteRow(note)
+                    ScrollView {
+                        LazyVStack(spacing: DS.Spacing.sm) {
+                            ForEach(filteredNotes) { note in
+                                NavigationLink {
+                                    NoteDetailView(note: note)
+                                } label: {
+                                    noteRow(note)
+                                }
+                                .buttonStyle(.plain)
+                                .contextMenu {
+                                    Button(role: .destructive) {
+                                        deleteNote(note)
+                                    } label: {
+                                        Label("删除", systemImage: "trash")
+                                    }
+                                }
                             }
                         }
-                        .onDelete(perform: deleteNotes)
+                        .padding(.horizontal, DS.Spacing.lg)
+                        .padding(.vertical, DS.Spacing.lg)
                     }
-                    .listStyle(.insetGrouped)
                 }
             }
-            .navigationTitle("巴葡笔记本 (\(notes.count))")
-            .searchable(text: $searchText, prompt: "搜索巴西葡语词句、原形或中文释义")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(DS.Palette.parchment.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
         }
     }
 
+    private var headerBand: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("笔记")
+                    .font(DS.TypeFont.displayMd)
+                    .tracking(-0.374)
+                    .foregroundStyle(DS.Palette.ink)
+
+                Spacer()
+
+                if !notes.isEmpty {
+                    Text("\(notes.count)")
+                        .font(DS.TypeFont.caption)
+                        .tracking(-0.224)
+                        .foregroundStyle(DS.Palette.inkMuted48)
+                }
+            }
+
+            // DESIGN.md search-input pill
+            HStack(spacing: DS.Spacing.xs) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundStyle(DS.Palette.inkMuted48)
+
+                TextField("搜索", text: $searchText)
+                    .font(DS.TypeFont.body)
+                    .tracking(-0.374)
+                    .foregroundStyle(DS.Palette.ink)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+
+                if !searchText.isEmpty {
+                    Button {
+                        searchText = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 15))
+                            .foregroundStyle(DS.Palette.inkMuted48)
+                    }
+                }
+            }
+            .padding(.horizontal, 18)
+            .frame(height: 44)
+            .background(DS.Palette.canvas)
+            .clipShape(Capsule())
+            .overlay(
+                Capsule()
+                    .stroke(Color.black.opacity(0.08), lineWidth: 1)
+            )
+
+            HStack(spacing: DS.Spacing.xs) {
+                ForEach(NotebookFilter.allCases) { tab in
+                    AppleOptionChip(
+                        title: tab.titleZh,
+                        isSelected: filter == tab
+                    ) {
+                        filter = tab
+                    }
+                }
+                Spacer()
+            }
+        }
+        .padding(.horizontal, DS.Spacing.lg)
+        .padding(.top, DS.Spacing.md)
+        .padding(.bottom, DS.Spacing.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(DS.Palette.canvas)
+    }
+
     private func noteRow(_ note: NoteItem) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: DS.Spacing.sm) {
             if let thumbnail = ImageStorageService.loadThumbnail(named: note.imageFileName) {
                 Image(uiImage: thumbnail)
                     .resizable()
                     .scaledToFill()
-                    .frame(width: 52, height: 52)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-            } else {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(Color.accentColor.opacity(0.12))
-                    .frame(width: 52, height: 52)
-                    .overlay {
-                        Image(systemName: note.kind == .word ? "textformat.abc" : "text.quote")
-                            .foregroundStyle(Color.accentColor)
-                    }
+                    .frame(width: 48, height: 48)
+                    .clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm))
             }
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 HStack(spacing: 6) {
                     Text(note.ptBrText)
-                        .font(.headline)
+                        .font(DS.TypeFont.bodyStrong)
+                        .tracking(-0.374)
+                        .foregroundStyle(DS.Palette.ink)
                         .lineLimit(2)
+
                     if note.isMastered {
-                        Image(systemName: "checkmark.seal.fill")
-                            .font(.caption)
-                            .foregroundStyle(.green)
+                        Circle()
+                            .fill(DS.Palette.primary)
+                            .frame(width: 6, height: 6)
                     }
                 }
 
                 Text(note.meaningZh)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(DS.TypeFont.caption)
+                    .tracking(-0.224)
+                    .foregroundStyle(DS.Palette.inkMuted48)
                     .lineLimit(2)
-
-                HStack(spacing: 6) {
-                    Text(note.kind.badgeText)
-                        .font(.caption2.weight(.semibold))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.accentColor.opacity(0.14))
-                        .foregroundStyle(Color.accentColor)
-                        .clipShape(Capsule())
-
-                    if !note.partOfSpeechOrGender.isEmpty {
-                        Text(note.partOfSpeechOrGender)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                }
             }
 
             Spacer()
 
-            Button {
-                speechService.speak(note.ptBrText, slow: false, key: "list_\(note.id.uuidString)")
-            } label: {
-                Image(systemName: speechService.speakingUtteranceKey == "list_\(note.id.uuidString)" ? "stop.circle.fill" : "speaker.wave.2.circle.fill")
-                    .font(.title2)
-                    .foregroundStyle(Color.accentColor)
+            let audioKey = "list_\(note.id.uuidString)"
+            let isPlaying = speechService.speakingUtteranceKey == audioKey
+            AppleCircularIconButton(
+                systemImage: isPlaying ? "stop.fill" : "speaker.wave.2",
+                foreground: isPlaying ? DS.Palette.canvas : DS.Palette.primary,
+                background: isPlaying ? DS.Palette.primary : DS.Palette.pearl
+            ) {
+                speechService.speak(note.ptBrText, slow: false, key: audioKey)
             }
-            .buttonStyle(.plain)
         }
-        .padding(.vertical, 4)
+        .appleUtilityCard(padding: DS.Spacing.md)
     }
 
     private var emptyView: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: DS.Spacing.lg) {
             Spacer()
-            Image(systemName: "book.closed")
-                .font(.system(size: 46))
-                .foregroundStyle(.secondary)
-            if notes.isEmpty {
-                Text("笔记本还是空的")
-                    .font(.headline)
-                Text("在「拍学识图」识别物体或文字后点击收藏，或者导入精选入门词库。")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
+            Text("暂无笔记")
+                .font(DS.TypeFont.tagline)
+                .tracking(0.231)
+                .foregroundStyle(DS.Palette.ink)
 
-                Button {
+            if notes.isEmpty {
+                ApplePrimaryPillButton(title: "导入示例") {
                     importStarterCards()
-                } label: {
-                    Label("导入 6 条巴葡入门词句", systemImage: "sparkles")
                 }
-                .buttonStyle(.borderedProminent)
-            } else {
-                Text("没有找到匹配的笔记")
-                    .font(.headline)
-                Text("请尝试更换筛选分类或搜索关键词。")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
             }
             Spacer()
         }
+        .frame(maxWidth: .infinity)
     }
 
-    private func deleteNotes(at offsets: IndexSet) {
-        let targets = offsets.map { filteredNotes[$0] }
-        for note in targets {
-            let fileName = note.imageFileName
-            modelContext.delete(note)
-            if let fileName,
-               !notes.contains(where: { $0.id != note.id && $0.imageFileName == fileName }) {
-                ImageStorageService.deleteThumbnail(named: fileName)
-            }
-        }
+    private func deleteNote(_ note: NoteItem) {
+        let fileName = note.imageFileName
+        let targetID = note.id
+        modelContext.delete(note)
         try? modelContext.save()
+
+        if let fileName,
+           !notes.contains(where: { $0.id != targetID && $0.imageFileName == fileName }) {
+            ImageStorageService.deleteThumbnail(named: fileName)
+        }
     }
 
     private func importStarterCards() {

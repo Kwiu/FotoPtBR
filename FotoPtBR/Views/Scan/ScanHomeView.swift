@@ -15,245 +15,185 @@ struct ScanHomeView: View {
     @State private var showCameraSheet: Bool = false
     @State private var showCameraUnavailableAlert: Bool = false
 
-    @State private var settings: AISettings = AISettings.load()
     @State private var hasAPIKey: Bool = !KeychainService.loadAPIKey().isEmpty
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    if !hasAPIKey {
-                        apiKeyBanner
-                    }
+        ScrollView {
+            VStack(spacing: 0) {
+                // Edge-to-edge 纯白顶栏
+                headerBand
 
-                    modeSelectorCard
-
-                    photoSelectionCard
-
-                    if let selectedImage {
-                        analyzeActionButton(for: selectedImage)
-                    }
-
-                    if let errorMessage {
-                        errorCard(errorMessage)
-                    }
-
-                    if let analysisResult {
-                        AnalysisResultView(
-                            result: analysisResult,
-                            sourceImage: selectedImage
-                        )
-                    } else if selectedImage == nil {
-                        guideTipsCard
-                    }
-                }
-                .padding()
+                // 全画幅浅灰画廊舞台 (#F5F5F7)
+                galleryStage
             }
-            .navigationTitle("拍学巴葡 pt-BR")
-            .onAppear {
-                settings = AISettings.load()
-                hasAPIKey = !KeychainService.loadAPIKey().isEmpty
+        }
+        .background(DS.Palette.parchment.ignoresSafeArea())
+        .onAppear {
+            hasAPIKey = !KeychainService.loadAPIKey().isEmpty
+        }
+        .onChange(of: selectedPhotoItem) { _, newItem in
+            guard let newItem else { return }
+            Task {
+                await loadPickedPhoto(newItem)
             }
-            .onChange(of: selectedPhotoItem) { _, newItem in
-                guard let newItem else { return }
-                Task {
-                    await loadPickedPhoto(newItem)
-                }
-            }
-            .sheet(isPresented: $showCameraSheet) {
-                CameraPicker(image: $selectedImage)
-                    .ignoresSafeArea()
-            }
-            .onChange(of: selectedImage) { _, _ in
-                analysisResult = nil
-                errorMessage = nil
-            }
-            .alert("当前设备不支持相机", isPresented: $showCameraUnavailableAlert) {
-                Button("好的", role: .cancel) {}
-            } message: {
-                Text("模拟器或当前设备未检测到可用摄像头，请点击「从相册上传」选择照片进行识别。")
-            }
+        }
+        .sheet(isPresented: $showCameraSheet) {
+            CameraPicker(image: $selectedImage)
+                .ignoresSafeArea()
+        }
+        .onChange(of: selectedImage) { _, _ in
+            analysisResult = nil
+            errorMessage = nil
+        }
+        .alert("相机不可用", isPresented: $showCameraUnavailableAlert) {
+            Button("好", role: .cancel) {}
         }
     }
 
-    private var apiKeyBanner: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "key.fill")
-                .font(.title3)
-                .foregroundStyle(.orange)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("尚未配置 DeepSeek API Key")
-                    .font(.subheadline.bold())
-                Text("请先在「设置」中填入 DeepSeek 密钥后再拍照识图。")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            Button("去设置") {
-                onOpenSettings()
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-        }
-        .padding(12)
-        .background(Color.orange.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-    }
+    private var headerBand: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("识图")
+                    .font(DS.TypeFont.displayMd)
+                    .tracking(-0.374)
+                    .foregroundStyle(DS.Palette.ink)
 
-    private var modeSelectorCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("识别模式")
-                    .font(.headline)
                 Spacer()
-                Text("DeepSeek: \(settings.modelName)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
 
-            Picker("识别模式", selection: $analysisMode) {
-                ForEach(AnalysisMode.allCases) { mode in
-                    Text(mode.titleZh).tag(mode)
+                if !hasAPIKey {
+                    Button("配置密钥") {
+                        onOpenSettings()
+                    }
+                    .font(DS.TypeFont.body)
+                    .tracking(-0.374)
+                    .foregroundStyle(DS.Palette.primary)
                 }
             }
-            .pickerStyle(.segmented)
 
-            Text(analysisMode.subtitleZh)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            HStack(spacing: DS.Spacing.xs) {
+                ForEach(AnalysisMode.allCases) { mode in
+                    AppleOptionChip(
+                        title: mode.titleZh,
+                        isSelected: analysisMode == mode
+                    ) {
+                        analysisMode = mode
+                    }
+                }
+                Spacer()
+            }
         }
-        .padding(14)
-        .background(Color(.secondarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .padding(.horizontal, DS.Spacing.lg)
+        .padding(.top, DS.Spacing.md)
+        .padding(.bottom, DS.Spacing.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(DS.Palette.canvas)
     }
 
-    private var photoSelectionCard: some View {
-        VStack(spacing: 12) {
+    private var galleryStage: some View {
+        VStack(spacing: DS.Spacing.lg) {
             if let selectedImage {
                 ZStack(alignment: .topTrailing) {
                     Image(uiImage: selectedImage)
                         .resizable()
                         .scaledToFit()
-                        .frame(maxHeight: 240)
-                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                        .frame(maxHeight: 280)
+                        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm))
+                        .applePhotoShadow()
 
-                    Button {
+                    AppleCircularIconButton(systemImage: "xmark") {
                         self.selectedImage = nil
                         self.selectedPhotoItem = nil
                         self.analysisResult = nil
                         self.errorMessage = nil
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.title2)
-                            .foregroundStyle(.white, .black.opacity(0.6))
-                            .padding(8)
                     }
+                    .padding(DS.Spacing.xs)
+                }
+                .padding(.top, DS.Spacing.md)
+
+                HStack(spacing: DS.Spacing.sm) {
+                    ApplePrimaryPillButton(
+                        title: isAnalyzing ? "识别中" : "识别",
+                        systemImage: isAnalyzing ? nil : "sparkle.magnifyingglass",
+                        isLoading: isAnalyzing
+                    ) {
+                        Task {
+                            await runAnalysis(image: selectedImage)
+                        }
+                    }
+                    .disabled(isAnalyzing)
+
+                    PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                        Text("重选")
+                            .font(DS.TypeFont.body)
+                            .tracking(-0.374)
+                            .foregroundStyle(DS.Palette.primary)
+                            .padding(.horizontal, 22)
+                            .padding(.vertical, 11)
+                            .frame(minHeight: 44)
+                            .background(DS.Palette.canvas)
+                            .clipShape(Capsule())
+                            .overlay(
+                                Capsule()
+                                    .stroke(DS.Palette.primary, lineWidth: 1)
+                            )
+                    }
+                    .buttonStyle(AppleScaleButtonStyle())
                 }
             } else {
-                VStack(spacing: 8) {
-                    Image(systemName: "camera.metering.center.weighted")
-                        .font(.system(size: 42))
-                        .foregroundStyle(Color.accentColor)
-                    Text("拍物品、菜单、商品包装或路牌")
-                        .font(.headline)
-                    Text("自动识别物体在巴西葡语怎么说，并逐词翻译、解释与发音")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+                VStack(spacing: DS.Spacing.lg) {
+                    Image(systemName: "viewfinder")
+                        .font(.system(size: 44, weight: .light))
+                        .foregroundStyle(DS.Palette.ink)
+                        .padding(.top, DS.Spacing.xxl)
+
+                    HStack(spacing: DS.Spacing.sm) {
+                        PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                            Text("相册选图")
+                                .font(DS.TypeFont.body)
+                                .tracking(-0.374)
+                                .foregroundStyle(DS.Palette.canvas)
+                                .padding(.horizontal, 22)
+                                .padding(.vertical, 11)
+                                .frame(minHeight: 44)
+                                .background(DS.Palette.primary)
+                                .clipShape(Capsule())
+                        }
+                        .buttonStyle(AppleScaleButtonStyle())
+
+                        AppleSecondaryPillButton(
+                            title: "拍照",
+                            fillColor: DS.Palette.parchment
+                        ) {
+                            if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                                showCameraSheet = true
+                            } else {
+                                showCameraUnavailableAlert = true
+                            }
+                        }
+                    }
+                    .padding(.bottom, DS.Spacing.xxl)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 26)
-                .background(
-                    RoundedRectangle(cornerRadius: 14)
-                        .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [6]))
-                        .foregroundStyle(Color.accentColor.opacity(0.45))
+            }
+
+            if let errorMessage {
+                Text(errorMessage)
+                    .font(DS.TypeFont.caption)
+                    .tracking(-0.224)
+                    .foregroundStyle(DS.Palette.ink)
+                    .appleUtilityCard(padding: DS.Spacing.md)
+            }
+
+            if let analysisResult {
+                AnalysisResultView(
+                    result: analysisResult,
+                    sourceImage: selectedImage
                 )
             }
-
-            HStack(spacing: 12) {
-                Button {
-                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                        showCameraSheet = true
-                    } else {
-                        showCameraUnavailableAlert = true
-                    }
-                } label: {
-                    Label("拍照识别", systemImage: "camera.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-
-                PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
-                    Label("相册上传", systemImage: "photo.on.rectangle")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-            }
         }
-        .padding(14)
-        .background(Color(.secondarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-    }
-
-    private func analyzeActionButton(for image: UIImage) -> some View {
-        Button {
-            Task {
-                await runAnalysis(image: image)
-            }
-        } label: {
-            HStack(spacing: 10) {
-                if isAnalyzing {
-                    ProgressView()
-                        .tint(.white)
-                    Text("DeepSeek 正在识别并生成巴葡解析...")
-                } else {
-                    Image(systemName: "sparkles")
-                    Text(analysisResult == nil ? "开始识别巴西葡语" : "重新识别此照片")
-                }
-            }
-            .font(.headline)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 4)
-        }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
-        .disabled(isAnalyzing)
-    }
-
-    private func errorCard(_ message: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.red)
-            Text(message)
-                .font(.subheadline)
-                .foregroundStyle(.primary)
-            Spacer()
-        }
-        .padding(12)
-        .background(Color.red.opacity(0.10))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-
-    private var guideTipsCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("怎么用拍学巴葡？")
-                .font(.headline)
-            Label("拍生活物品：立即学到带阴阳性冠词 (o/a) 的地道巴西葡语叫法与例句。", systemImage: "1.circle.fill")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Label("拍葡语文字：支持整句翻译与逐词点击拆解，动词自动还原不定式原形。", systemImage: "2.circle.fill")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Label("单词和句子全都能发音、加入笔记本，并在「单词卡片」中点按翻面背诵。", systemImage: "3.circle.fill")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(Color(.secondarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .padding(.horizontal, DS.Spacing.lg)
+        .padding(.bottom, DS.Spacing.xxl)
+        .frame(maxWidth: .infinity)
     }
 
     private func loadPickedPhoto(_ item: PhotosPickerItem) async {
@@ -263,10 +203,10 @@ struct ScanHomeView: View {
                 selectedImage = uiImage
                 errorMessage = nil
             } else {
-                errorMessage = "无法读取所选照片，请尝试其他图片。"
+                errorMessage = "无法读取图片"
             }
         } catch {
-            errorMessage = "读取相册图片失败：\(error.localizedDescription)"
+            errorMessage = error.localizedDescription
         }
     }
 
@@ -275,7 +215,6 @@ struct ScanHomeView: View {
         errorMessage = nil
         let latestSettings = AISettings.load()
         let apiKey = KeychainService.loadAPIKey()
-        settings = latestSettings
         hasAPIKey = !apiKey.isEmpty
 
         do {

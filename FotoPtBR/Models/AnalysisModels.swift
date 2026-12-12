@@ -11,11 +11,11 @@ enum AnalysisMode: String, CaseIterable, Identifiable, Codable, Sendable {
     var titleZh: String {
         switch self {
         case .smartBoth:
-            return "智能全识"
+            return "全识"
         case .objectsOnly:
-            return "仅识物体"
+            return "识物"
         case .textOnly:
-            return "仅识文字"
+            return "识字"
         }
     }
 

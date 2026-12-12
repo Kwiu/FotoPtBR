@@ -55,7 +55,7 @@ struct FlowLayout: Layout {
     }
 }
 
-/// 统一的巴西葡萄牙语 (pt-BR) 标准/慢速发音按钮组
+/// 遵循 DESIGN.md (Pearl Capsule + Action Blue) 的巴西葡萄牙语双速发音控件
 struct PtBrAudioButtons: View {
     let text: String
     let keyPrefix: String
@@ -67,32 +67,49 @@ struct PtBrAudioButtons: View {
     private var slowKey: String { "\(keyPrefix)_slow" }
 
     var body: some View {
-        HStack(spacing: compact ? 6 : 8) {
-            Button {
+        HStack(spacing: DS.Spacing.xs) {
+            pearlAudioButton(
+                title: "发音",
+                icon: speechService.speakingUtteranceKey == normalKey ? "stop.fill" : "speaker.wave.2",
+                isActive: speechService.speakingUtteranceKey == normalKey
+            ) {
                 speechService.speak(text, slow: false, key: normalKey)
-            } label: {
-                Label(compact ? "发音" : "标准发音", systemImage: speechService.speakingUtteranceKey == normalKey ? "stop.circle.fill" : "speaker.wave.2.fill")
-                    .font(compact ? .caption.weight(.medium) : .subheadline.weight(.medium))
-                    .padding(.horizontal, compact ? 8 : 10)
-                    .padding(.vertical, compact ? 5 : 6)
-                    .background(Color.accentColor.opacity(0.14))
-                    .foregroundStyle(Color.accentColor)
-                    .clipShape(Capsule())
             }
-            .buttonStyle(.plain)
 
-            Button {
+            pearlAudioButton(
+                title: "慢速",
+                icon: speechService.speakingUtteranceKey == slowKey ? "stop.fill" : "tortoise",
+                isActive: speechService.speakingUtteranceKey == slowKey
+            ) {
                 speechService.speak(text, slow: true, key: slowKey)
-            } label: {
-                Label("慢速", systemImage: speechService.speakingUtteranceKey == slowKey ? "stop.circle.fill" : "tortoise.fill")
-                    .font(compact ? .caption.weight(.medium) : .subheadline.weight(.medium))
-                    .padding(.horizontal, compact ? 8 : 10)
-                    .padding(.vertical, compact ? 5 : 6)
-                    .background(Color.orange.opacity(0.14))
-                    .foregroundStyle(Color.orange)
-                    .clipShape(Capsule())
             }
-            .buttonStyle(.plain)
         }
+    }
+
+    private func pearlAudioButton(
+        title: String,
+        icon: String,
+        isActive: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: compact ? 12 : 13, weight: .regular))
+                Text(title)
+                    .font(DS.TypeFont.caption)
+                    .tracking(-0.224)
+            }
+            .foregroundStyle(isActive ? DS.Palette.canvas : DS.Palette.inkMuted80)
+            .padding(.horizontal, compact ? 12 : 14)
+            .padding(.vertical, compact ? 7 : 8)
+            .background(isActive ? DS.Palette.primary : DS.Palette.pearl)
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md))
+            .overlay(
+                RoundedRectangle(cornerRadius: DS.Radius.md)
+                    .stroke(isActive ? DS.Palette.primary : DS.Palette.dividerSoft, lineWidth: isActive ? 1 : 2)
+            )
+        }
+        .buttonStyle(AppleScaleButtonStyle())
     }
 }

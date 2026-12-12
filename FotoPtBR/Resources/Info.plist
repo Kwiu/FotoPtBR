@@ -23,9 +23,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>需要使用相机拍摄日常物品、商品包装、菜单或路牌，以识别巴西葡萄牙语单词与句子。</string>
+	<string>用于拍摄物品或葡萄牙语文字进行识别。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>需要访问相册以上传照片，用于识别其中的巴西葡萄牙语物体和文字。</string>
+	<string>用于选择相册照片进行识别。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

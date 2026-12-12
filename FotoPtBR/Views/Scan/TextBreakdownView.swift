@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 识字精解卡片：支持整句翻译发音，以及点击逐词翻译解释与单字发音
+/// 识字整句翻译与可点击逐词精解（DESIGN.md Utility Card）
 struct TextBreakdownView: View {
     let segment: RecognizedTextSegment
     let isSentenceSaved: Bool
@@ -20,101 +20,118 @@ struct TextBreakdownView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            // 原句与收藏按钮
-            HStack(alignment: .top, spacing: 10) {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            HStack(alignment: .top, spacing: DS.Spacing.sm) {
                 Text(segment.sentencePtBr)
-                    .font(.title3.bold())
+                    .font(DS.TypeFont.tagline)
+                    .tracking(-0.224)
+                    .foregroundStyle(DS.Palette.ink)
                     .textSelection(.enabled)
+
                 Spacer()
+
                 Button(action: onSaveSentence) {
-                    Label(isSentenceSaved ? "已收整句" : "收整句", systemImage: isSentenceSaved ? "bookmark.fill" : "bookmark")
-                        .font(.caption.weight(.semibold))
+                    Text(isSentenceSaved ? "已存" : "收藏")
+                        .font(DS.TypeFont.caption)
+                        .tracking(-0.224)
+                        .foregroundStyle(isSentenceSaved ? DS.Palette.inkMuted48 : DS.Palette.primary)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 7)
+                        .background(isSentenceSaved ? DS.Palette.pearl : DS.Palette.canvas)
+                        .clipShape(Capsule())
+                        .overlay(
+                            Capsule()
+                                .stroke(isSentenceSaved ? DS.Palette.hairline : DS.Palette.primary, lineWidth: 1)
+                        )
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(isSentenceSaved ? .gray : .accentColor)
-                .controlSize(.small)
+                .buttonStyle(AppleScaleButtonStyle())
                 .disabled(isSentenceSaved)
             }
 
-            // 整句双速发音
             PtBrAudioButtons(
                 text: segment.sentencePtBr,
                 keyPrefix: "seg_\(segment.id.uuidString)"
             )
 
-            // 中文整句翻译与句意简析
-            VStack(alignment: .leading, spacing: 4) {
-                Text("整句翻译：\(segment.translationZh)")
-                    .font(.body.weight(.semibold))
+            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                Text(segment.translationZh)
+                    .font(DS.TypeFont.body)
+                    .tracking(-0.374)
+                    .lineSpacing(6)
+                    .foregroundStyle(DS.Palette.ink)
+
                 if !segment.grammarSummaryZh.isEmpty {
                     Text(segment.grammarSummaryZh)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .font(DS.TypeFont.caption)
+                        .tracking(-0.224)
+                        .lineSpacing(4)
+                        .foregroundStyle(DS.Palette.inkMuted48)
                 }
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.tertiarySystemBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
 
-            // 逐词点击拆解区
             if !segment.words.isEmpty {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Text("点击下方单词查看逐词翻译、发音与解释")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Button(showAllWordsList ? "收起列表" : "全部词表") {
-                            withAnimation(.easeInOut(duration: 0.2)) {
-                                showAllWordsList.toggle()
-                            }
-                        }
-                        .font(.caption.weight(.semibold))
-                    }
+                Rectangle()
+                    .fill(DS.Palette.dividerSoft)
+                    .frame(height: 1)
 
-                    FlowLayout(spacing: 8) {
+                FlowLayout(spacing: DS.Spacing.xs) {
+                    ForEach(segment.words) { word in
+                        let isSelected = selectedWord?.id == word.id
+                        Button {
+                            selectedWordID = word.id
+                        } label: {
+                            VStack(spacing: 2) {
+                                Text(word.surface)
+                                    .font(DS.TypeFont.captionStrong)
+                                    .tracking(-0.224)
+                                Text(word.meaningZh)
+                                    .font(DS.TypeFont.finePrint)
+                                    .tracking(-0.12)
+                                    .foregroundStyle(DS.Palette.inkMuted48)
+                            }
+                            .foregroundStyle(DS.Palette.ink)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(DS.Palette.pearl)
+                            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: DS.Radius.md)
+                                    .stroke(
+                                        isSelected ? DS.Palette.primaryFocus : DS.Palette.hairline,
+                                        lineWidth: isSelected ? 2 : 1
+                                    )
+                            )
+                        }
+                        .buttonStyle(AppleScaleButtonStyle())
+                    }
+                }
+
+                if let focused = selectedWord {
+                    wordDetailBox(focused)
+                }
+
+                HStack {
+                    Spacer()
+                    Button(showAllWordsList ? "收起全部" : "展开全部词表") {
+                        withAnimation(.easeOut(duration: 0.18)) {
+                            showAllWordsList.toggle()
+                        }
+                    }
+                    .font(DS.TypeFont.caption)
+                    .tracking(-0.224)
+                    .foregroundStyle(DS.Palette.primary)
+                }
+
+                if showAllWordsList {
+                    VStack(spacing: DS.Spacing.sm) {
                         ForEach(segment.words) { word in
-                            let isSelected = selectedWord?.id == word.id
-                            Button {
-                                selectedWordID = word.id
-                            } label: {
-                                VStack(spacing: 2) {
-                                    Text(word.surface)
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(word.meaningZh)
-                                        .font(.caption2)
-                                        .opacity(0.85)
-                                }
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(isSelected ? Color.accentColor : Color(.tertiarySystemBackground))
-                                .foregroundStyle(isSelected ? Color.white : Color.primary)
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-
-                    if let focused = selectedWord {
-                        wordDetailBox(focused)
-                    }
-
-                    if showAllWordsList {
-                        Divider()
-                        VStack(spacing: 10) {
-                            ForEach(segment.words) { word in
-                                wordDetailBox(word)
-                            }
+                            wordDetailBox(word)
                         }
                     }
                 }
             }
         }
-        .padding(16)
-        .background(Color(.secondarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .appleUtilityCard(padding: DS.Spacing.lg)
         .onAppear {
             if selectedWordID == nil {
                 selectedWordID = segment.words.first?.id
@@ -124,48 +141,54 @@ struct TextBreakdownView: View {
 
     private func wordDetailBox(_ word: WordBreakdownItem) -> some View {
         let saved = isWordSaved(word)
-        return VStack(alignment: .leading, spacing: 8) {
+        let meta = [
+            word.partOfSpeech,
+            (!word.lemma.isEmpty && word.lemma.lowercased() != word.surface.lowercased()) ? word.lemma : ""
+        ]
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+
+        return VStack(alignment: .leading, spacing: DS.Spacing.xs) {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 8) {
-                        Text(word.surface)
-                            .font(.headline)
-                        if !word.lemma.isEmpty && word.lemma.lowercased() != word.surface.lowercased() {
-                            Text("原形: \(word.lemma)")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    if !word.partOfSpeech.isEmpty {
-                        Text(word.partOfSpeech)
-                            .font(.caption2.weight(.semibold))
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2)
-                            .background(Color.accentColor.opacity(0.15))
-                            .foregroundStyle(Color.accentColor)
-                            .clipShape(Capsule())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(word.surface)
+                        .font(DS.TypeFont.bodyStrong)
+                        .tracking(-0.374)
+                        .foregroundStyle(DS.Palette.ink)
+
+                    if !meta.isEmpty {
+                        Text(meta)
+                            .font(DS.TypeFont.finePrint)
+                            .tracking(-0.12)
+                            .foregroundStyle(DS.Palette.inkMuted48)
                     }
                 }
+
                 Spacer()
+
                 Button {
                     onSaveWord(word)
                 } label: {
-                    Label(saved ? "已收藏" : "存单词", systemImage: saved ? "bookmark.fill" : "plus.circle")
-                        .font(.caption.weight(.semibold))
+                    Text(saved ? "已存" : "+ 收藏")
+                        .font(DS.TypeFont.caption)
+                        .tracking(-0.224)
+                        .foregroundStyle(saved ? DS.Palette.inkMuted48 : DS.Palette.primary)
                 }
-                .buttonStyle(.bordered)
-                .tint(saved ? .gray : .accentColor)
-                .controlSize(.small)
+                .buttonStyle(AppleScaleButtonStyle())
                 .disabled(saved)
             }
 
-            Text("释义：\(word.meaningZh)")
-                .font(.subheadline.weight(.semibold))
+            Text(word.meaningZh)
+                .font(DS.TypeFont.body)
+                .tracking(-0.374)
+                .foregroundStyle(DS.Palette.ink)
 
             if !word.explanationZh.isEmpty {
                 Text(word.explanationZh)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(DS.TypeFont.caption)
+                    .tracking(-0.224)
+                    .lineSpacing(4)
+                    .foregroundStyle(DS.Palette.inkMuted48)
             }
 
             PtBrAudioButtons(
@@ -173,10 +196,11 @@ struct TextBreakdownView: View {
                 keyPrefix: "word_\(word.id.uuidString)",
                 compact: true
             )
+            .padding(.top, 2)
         }
-        .padding(12)
+        .padding(DS.Spacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.systemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .background(DS.Palette.parchment)
+        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md))
     }
 }

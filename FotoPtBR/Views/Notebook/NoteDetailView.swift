@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// 笔记详情与个人备注编辑页
+/// 笔记详情页（DESIGN.md Utility Card + 照片单一投影）
 struct NoteDetailView: View {
     @Bindable var note: NoteItem
     @Environment(\.modelContext) private var modelContext
@@ -10,32 +10,25 @@ struct NoteDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: DS.Spacing.md) {
                 if let image = ImageStorageService.loadThumbnail(named: note.imageFileName) {
                     Image(uiImage: image)
                         .resizable()
                         .scaledToFit()
                         .frame(maxHeight: 240)
                         .frame(maxWidth: .infinity)
-                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm))
+                        .applePhotoShadow()
+                        .padding(.bottom, DS.Spacing.xs)
                 }
 
                 // 主词条与发音
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: DS.Spacing.sm) {
                     HStack {
-                        Text(note.kind.badgeText)
-                            .font(.caption.weight(.semibold))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(Color.accentColor.opacity(0.15))
-                            .foregroundStyle(Color.accentColor)
-                            .clipShape(Capsule())
-
-                        if !note.partOfSpeechOrGender.isEmpty {
-                            Text(note.partOfSpeechOrGender)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
+                        Text(note.partOfSpeechOrGender.isEmpty ? note.kind.badgeText : note.partOfSpeechOrGender)
+                            .font(DS.TypeFont.finePrint)
+                            .tracking(-0.12)
+                            .foregroundStyle(DS.Palette.inkMuted48)
 
                         Spacer()
 
@@ -43,24 +36,33 @@ struct NoteDetailView: View {
                             note.isMastered.toggle()
                             try? modelContext.save()
                         } label: {
-                            Label(
-                                note.isMastered ? "已掌握" : "标记已掌握",
-                                systemImage: note.isMastered ? "checkmark.seal.fill" : "checkmark.seal"
-                            )
-                            .font(.caption.weight(.semibold))
+                            Text(note.isMastered ? "已掌握" : "掌握")
+                                .font(DS.TypeFont.caption)
+                                .tracking(-0.224)
+                                .foregroundStyle(note.isMastered ? DS.Palette.canvas : DS.Palette.primary)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 6)
+                                .background(note.isMastered ? DS.Palette.primary : DS.Palette.canvas)
+                                .clipShape(Capsule())
+                                .overlay(
+                                    Capsule()
+                                        .stroke(DS.Palette.primary, lineWidth: 1)
+                                )
                         }
-                        .buttonStyle(.bordered)
-                        .tint(note.isMastered ? .green : .secondary)
+                        .buttonStyle(AppleScaleButtonStyle())
                     }
 
                     Text(note.ptBrText)
-                        .font(.title2.bold())
+                        .font(DS.TypeFont.lead)
+                        .tracking(-0.28)
+                        .foregroundStyle(DS.Palette.ink)
                         .textSelection(.enabled)
 
                     if !note.lemma.isEmpty {
-                        Text("词典原形：\(note.lemma)")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                        Text(note.lemma)
+                            .font(DS.TypeFont.caption)
+                            .tracking(-0.224)
+                            .foregroundStyle(DS.Palette.inkMuted48)
                     }
 
                     PtBrAudioButtons(
@@ -68,94 +70,98 @@ struct NoteDetailView: View {
                         keyPrefix: "detail_main_\(note.id.uuidString)"
                     )
                 }
-                .padding(16)
-                .background(Color(.secondarySystemBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .appleUtilityCard(padding: DS.Spacing.lg)
 
                 // 中文意思与语法解析
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("中文意思 / 翻译")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: DS.Spacing.sm) {
                     Text(note.meaningZh)
-                        .font(.title3.weight(.semibold))
+                        .font(DS.TypeFont.leadAiry)
+                        .foregroundStyle(DS.Palette.ink)
 
                     if !note.explanationZh.isEmpty {
-                        Divider()
-                        Text("语法与发音解析")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                        Rectangle()
+                            .fill(DS.Palette.dividerSoft)
+                            .frame(height: 1)
+
                         Text(note.explanationZh)
-                            .font(.body)
+                            .font(DS.TypeFont.body)
+                            .tracking(-0.374)
+                            .lineSpacing(6)
+                            .foregroundStyle(DS.Palette.inkMuted80)
                     }
                 }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.secondarySystemBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .appleUtilityCard(padding: DS.Spacing.lg)
 
                 // 关联例句
-                if !note.examplePtBr.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("关联巴葡例句")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                if !note.examplePtBr.isEmpty && note.examplePtBr != note.ptBrText {
+                    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                         Text(note.examplePtBr)
-                            .font(.body.weight(.medium))
+                            .font(DS.TypeFont.body)
+                            .tracking(-0.374)
+                            .lineSpacing(6)
+                            .foregroundStyle(DS.Palette.ink)
                             .textSelection(.enabled)
+
                         if !note.exampleZh.isEmpty {
                             Text(note.exampleZh)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .font(DS.TypeFont.caption)
+                                .tracking(-0.224)
+                                .foregroundStyle(DS.Palette.inkMuted48)
                         }
+
                         PtBrAudioButtons(
                             text: note.examplePtBr,
                             keyPrefix: "detail_ex_\(note.id.uuidString)",
                             compact: true
                         )
                     }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color(.secondarySystemBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .appleUtilityCard(padding: DS.Spacing.lg)
                 }
 
-                // 个人学习备注
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("个人学习备注")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                    TextField("记录记忆联想、场景或容易混淆的词...", text: $note.userMemo, axis: .vertical)
-                        .lineLimit(3...6)
-                        .textFieldStyle(.roundedBorder)
+                // 个人备注
+                VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                    TextField("备注", text: $note.userMemo, axis: .vertical)
+                        .font(DS.TypeFont.body)
+                        .tracking(-0.374)
+                        .foregroundStyle(DS.Palette.ink)
+                        .lineLimit(2...5)
                         .onChange(of: note.userMemo) { _, _ in
                             try? modelContext.save()
                         }
 
-                    HStack {
-                        Text("已复习 \(note.reviewCount) 次")
-                        Spacer()
-                        Text("收藏于 \(note.createdAt.formatted(date: .abbreviated, time: .shortened))")
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                }
-                .padding(16)
-                .background(Color(.secondarySystemBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+                    Rectangle()
+                        .fill(DS.Palette.dividerSoft)
+                        .frame(height: 1)
 
-                Button(role: .destructive) {
-                    deleteCurrentNote()
-                } label: {
-                    Label("从笔记本删除", systemImage: "trash")
-                        .frame(maxWidth: .infinity)
+                    HStack {
+                        Text("复习 \(note.reviewCount) 次")
+                        Spacer()
+                        Text(note.createdAt.formatted(date: .abbreviated, time: .shortened))
+                    }
+                    .font(DS.TypeFont.finePrint)
+                    .tracking(-0.12)
+                    .foregroundStyle(DS.Palette.inkMuted48)
                 }
-                .buttonStyle(.bordered)
-                .padding(.top, 4)
+                .appleUtilityCard(padding: DS.Spacing.lg)
+
+                HStack {
+                    Spacer()
+                    Button(role: .destructive) {
+                        deleteCurrentNote()
+                    } label: {
+                        Text("删除笔记")
+                            .font(DS.TypeFont.body)
+                            .tracking(-0.374)
+                            .foregroundStyle(DS.Palette.inkMuted48)
+                            .padding(.vertical, DS.Spacing.sm)
+                    }
+                    Spacer()
+                }
             }
-            .padding()
+            .padding(DS.Spacing.lg)
         }
-        .navigationTitle("笔记详情")
+        .background(DS.Palette.parchment.ignoresSafeArea())
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
     }
 
