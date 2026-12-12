@@ -317,8 +317,8 @@ Pt/
 | **Step 3** | DeepSeek AI 与巴葡语音引擎 | 编写 `LocalVisionExtractor.swift`、`DeepSeekService.swift` 和 `SpeechService.swift`（全场景 `pt-BR` 双速朗读） | 模拟 JSON 清洗与解码边界用例全通过 | **已完成** |
 | **Step 4** | SwiftUI 界面与单元测试 | 编写 `FotoPtBRApp`、`MainTabView`、`Scan`、`FlashcardStudyView`（点按翻卡）、`Notebook`、`SettingsView` 及 `AnalysisDecodingTests.swift` | 全量代码文件与视图引用关系自洽无缺失 | **已完成** |
 | **Step 5** | CI 配置与首次全量预检 | 编写 `.github/workflows/ios-build.yml`，执行 `python3 scripts/prebuild_check.py` 修复所有潜在隐患并提交 Git | 预检脚本全部绿灯通过（0 Error） | **已完成** |
-| **Step 6** | GitHub 登录与云端编译 | 安装并登录 `gh`，创建 **Public** 仓库并推送代码，触发 GitHub Actions 云端 Xcode 编译与测试 | 云端 `xcodebuild test` 与 `xcodebuild build` 全部成功并产出 `.ipa` / `.zip` | **进行中** |
-| **Step 7** | 交付审查与问题迭代 | 请用户检查编译结果与界面功能；针对用户提出的任何问题按「改文档 -> 预检 -> 云端编译 -> 再检查」闭环修复 | 用户确认 v1 功能全部达标 | 待开始 |
+| **Step 6** | GitHub 登录与云端编译 | 安装并登录 `gh`，创建 **Public** 仓库并推送代码，触发 GitHub Actions 云端 Xcode 编译与测试 | 云端 `xcodebuild test` 与 `xcodebuild build` 全部成功并产出 `.ipa` / `.zip` | **已完成** |
+| **Step 7** | 交付审查与问题迭代 | 请用户检查编译结果与界面功能；针对用户提出的任何问题按「改文档 -> 预检 -> 云端编译 -> 再检查」闭环修复 | 用户确认 v1 功能全部达标 | **待用户检查** |
 
 ---
 
@@ -335,3 +335,4 @@ Pt/
 | **#5** | 2026-12-13 | Step 5 | 编写 `.github/workflows/ios-build.yml`，并执行第一次全量强制预检 `python3 scripts/prebuild_check.py`。 | **预检通过：10 项通过 / 0 警告 / 0 错误** | 初始化 Git 提交，进入 Step 6 GitHub 登录与云端编译 |
 | **#6** | 2026-12-13 | Step 6 | 安装 GitHub CLI (`gh v2.107.0`) 并发起 GitHub 设备授权登录（含 `repo,workflow` 权限），准备创建 **Public** 仓库并触发 Xcode 云端编译。 | 等待浏览器设备码授权 | 授权完成后立即建库推送并监测 Actions 编译 |
 | **#7** | 2026-12-13 | Step 6 前复核 | 在推送前复核 Xcode 16 / Swift 5.9 细节：移除 `project.yml` 中冗余的测试 `TEST_HOST`/`BUNDLE_LOADER` 手动变量（由 XcodeGen 自动注入）、为 `FotoPtBRApp` 添加 `@MainActor`、优化 `FlowLayout.sizeThatFits` 无限宽度边界并重跑预检。 | **预检通过：10 项通过 / 0 警告 / 0 错误** | 已提交，获取 GitHub 授权码 |
+| **#8** | 2026-12-13 | Step 6 | 完成 GitHub 授权（账号 `Kwiu`），创建 Public 仓库 `https://github.com/Kwiu/FotoPtBR` 并推送代码，触发 Actions Run `#49022106399`（`macos-15-arm64` / `Xcode 16.4`）。 | **云端编译与测试全部成功**（`TEST SUCCEEDED` 4/4 tests, 0 failures；`BUILD SUCCEEDED`；耗时 4m3s） | 已生成 `FotoPtBR-v1-unsigned-ipa` (462,656 bytes) 与 `FotoPtBR-XcodeProject` (74,146 bytes)，交付用户检查 |
